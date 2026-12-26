@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Model Clock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper:  #e4edf2;
+    --ink:    #000000;
+    --card:   #ffffff;
+    --sub:    #4a5560;
+
+    --night:   #2b2d6b;
+    --dawn:    #ff9f45;
+    --day:     #00c27a;
+    --dusk:    #e5436c;
+
+    --goldp:  #ffb703;
+    --gold:   #ffd166;
+    --new:    #b388ff;
+    --silver: #c9d1d9;
+    --bronze: #cd7f32;
+
+    --edge: 3px;
+    --pop: 5px 5px 0 var(--ink);
+    color-scheme: light;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #16181d; --ink: #ffffff; --card: #23262d; --sub: #a8b3bd;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #16181d; --ink: #ffffff; --card: #23262d; --sub: #a8b3bd;
+    color-scheme: dark;
+  }
+
+  *, *::before, *::after { box-sizing: inherit; }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: Archivo, system-ui, -apple-system, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 24px 16px 56px; }
+
+  /* ---- masthead ---- */
+  .top {
+    display: flex; flex-wrap: wrap; align-items: flex-end;
+    justify-content: space-between; gap: 14px; margin-bottom: 22px;
+  }
+  h1 {
+    font-family: "Archivo Black", Archivo, sans-serif;
+    font-size: clamp(2.1rem, 8vw, 3.6rem); line-height: .92;
+    margin: 0; letter-spacing: -.02em; text-transform: uppercase;
+  }
+  .utcbox {
+    background: var(--ink); color: var(--paper);
+    border: var(--edge) solid var(--ink); padding: 8px 14px;
+    font-weight: 700; font-size: 1.1rem;
+  }
+
+  .awake {
+    font-weight: 700; font-size: 1rem; margin: 0 0 22px;
+  }
+
+  /* ---- controls ---- */
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
+  button {
+    font: inherit; font-weight: 700; font-size: .85rem; cursor: pointer;
+    background: var(--card); color: var(--ink);
+    border: var(--edge) solid var(--ink); padding: 8px 14px;
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  button:active { transform: translate(3px, 3px); box-shadow: none; }
+  button[aria-pressed="true"] { background: var(--day); }
+  button:focus-visible { outline: 3px solid var(--dusk); outline-offset: 3px; }
+
+  /* ---- tiers ---- */
+  .tier { margin-bottom: 30px; }
+  .tier > h2 {
+    display: inline-block; margin: 0 0 -3px; position: relative; z-index: 1;
+    font-family: "Archivo Black", Archivo, sans-serif; font-size: 1rem;
+    letter-spacing: .02em; padding: 7px 16px;
+    border: var(--edge) solid var(--ink); color: #000;
+  }
+  .people {
+    display: grid; gap: -3px 0;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    border: var(--edge) solid var(--ink); background: var(--card);
+    box-shadow: var(--pop);
+  }
+  .p {
+    display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+    border-right: var(--edge) solid var(--ink);
+    border-bottom: var(--edge) solid var(--ink);
+  }
+  .swatch { width: 18px; height: 34px; border: var(--edge) solid var(--ink); flex: none; }
+  .meta { flex: 1 1 auto; min-width: 0; }
+  .nm { font-weight: 700; font-size: 1rem; line-height: 1.15;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ch { font-size: .72rem; color: var(--sub); }
+  .tm { font-weight: 700; font-size: 1.25rem; line-height: 1.1; text-align: right; }
+  .tm small { font-size: .62em; opacity: .5; }
+  .dy { font-size: .64rem; color: var(--sub); text-align: right; }
+  .dy.alt { color: var(--dusk); font-weight: 700; }
+
+  .key { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: .78rem; }
+  .key span { display: flex; align-items: center; gap: 7px; }
+  .key i { width: 15px; height: 15px; border: 2px solid var(--ink); }
+  footer { margin-top: 20px; font-size: .74rem; color: var(--sub); max-width: 62ch; }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <h1>Model<br>Clock</h1>
+    <div class="utcbox" id="utc">--:--:-- UTC</div>
+  </div>
+
+  <p class="awake" id="awakeline"></p>
+
+  <div class="bar">
+    <button id="hideBtn" aria-pressed="false">Hide sleeping</button>
+    <button id="sortBtn" aria-pressed="false">Sort by time</button>
+    <button id="themeBtn">Flip theme</button>
+  </div>
+
+  <div id="tiers"></div>
+
+  <div class="key">
+    <span><i style="background:var(--dawn)"></i>morning 7–10</span>
+    <span><i style="background:var(--day)"></i>working 10–18</span>
+    <span><i style="background:var(--dusk)"></i>evening 18–23</span>
+    <span><i style="background:var(--night)"></i>asleep 23–7</span>
+  </div>
+
+  <footer>Times are worked out live from your own device, so they stay right
+  through every daylight saving change. Update the roster in the MODELS block
+  of this file and in model_clock.py.</footer>
+</div>
+
+<script>
+const ROSTER = [{"tier":"GOLD+","people":[{"n":"Celestial","tz":"Europe/London","c":"Sofhea","loc":"Yorkshire"},{"n":"Cassie","tz":"America/Chicago","c":"Liberty","loc":"Tennessee"},{"n":"Gia","tz":"America/Chicago","c":"Kiersten","loc":"Texas"},{"n":"Zoe","tz":"America/Toronto","c":"Grace","loc":"Toronto"},{"n":"Tatum","tz":"America/Detroit","c":"Gwyn","loc":"Michigan"},{"n":"Molly","tz":"America/New_York","c":"Madison","loc":"Ohio"}]},{"tier":"GOLD","people":[{"n":"Emma","tz":"America/New_York","c":"Ellie","loc":"Maryland"},{"n":"Raelynn","tz":"America/New_York","c":"Aryanna","loc":"New York"},{"n":"Mia","tz":"America/Toronto","c":"Kylie","loc":"Canada"},{"n":"Charlotte","tz":"America/New_York","c":"Natalija","loc":"Florida"},{"n":"Scarlett","tz":"America/New_York","c":"Morgan","loc":"Pittsburgh"},{"n":"Lulu","tz":"America/New_York","c":"Kaidyn","loc":"Florida"},{"n":"Lola","tz":"America/New_York","c":"Avery","loc":"Florida"}]},{"tier":"SILVER","people":[{"n":"Chloe","tz":"America/New_York","c":"Faith","loc":"New York"},{"n":"Dahlia Rose","tz":"America/Edmonton","c":"Livana","loc":"Alberta"},{"n":"Izzy","tz":"America/Los_Angeles","c":"Hannah","loc":"Oregon"},{"n":"Leia","tz":"America/Phoenix","c":"Ella","loc":"Arizona"},{"n":"Maya","tz":"America/New_York","c":"Natasha","loc":"North Carolina"},{"n":"Camilla","tz":"America/New_York","c":"Valentina","loc":"New York"}]}];
+
+const TIER_COLOUR = { "GOLD+": "var(--goldp)", "GOLD": "var(--gold)",
+  "NEW": "var(--new)", "SILVER": "var(--silver)", "BRONZE": "var(--bronze)" };
+
+const SLEEP_START = 23, SLEEP_END = 7, MORNING_END = 10, DAY_END = 18;
+
+let hideSleeping = false, sortByTime = false;
+
+function statusOf(h) {
+  if (h >= SLEEP_START || h < SLEEP_END) return "night";
+  if (h < MORNING_END) return "dawn";
+  if (h < DAY_END) return "day";
+  return "dusk";
+}
+
+function partsFor(tz, now) {
+  const f = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit",
+    minute: "2-digit", second: "2-digit", weekday: "short", hour12: false });
+  const p = {};
+  for (const { type, value } of f.formatToParts(now)) p[type] = value;
+  if (p.hour === "24") p.hour = "00";
+  return p;
+}
+
+const everyone = ROSTER.flatMap(t => t.people.map(p => ({ ...p, tier: t.tier })));
+
+// ---- tier blocks ----
+function buildTiers() {
+  const host = document.getElementById("tiers");
+  host.innerHTML = "";
+  for (const t of ROSTER) {
+    const sec = document.createElement("section");
+    sec.className = "tier";
+    sec.innerHTML = `<h2 style="background:${TIER_COLOUR[t.tier]}">${t.tier}</h2>
+      <div class="people"></div>`;
+    const grid = sec.querySelector(".people");
+    for (const p of t.people) {
+      const row = document.createElement("div");
+      row.className = "p";
+      row.dataset.name = p.n;
+      row.innerHTML = `<i class="swatch"></i>
+        <div class="meta"><div class="nm">${p.n}</div>
+        <div class="ch">${p.c} · ${p.loc}</div></div>
+        <div><div class="tm"></div><div class="dy"></div></div>`;
+      grid.appendChild(row);
+    }
+    host.appendChild(sec);
+  }
+}
+
+function tick() {
+  const now = new Date();
+  document.getElementById("utc").textContent =
+    new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", hour: "2-digit",
+      minute: "2-digit", second: "2-digit", hour12: false }).format(now) + " UTC";
+
+  const todayUTC = new Intl.DateTimeFormat("en-GB",
+    { timeZone: "UTC", weekday: "short" }).format(now);
+
+  for (const t of ROSTER) {
+    const grid = document.querySelector(`.tier h2[style*="${TIER_COLOUR[t.tier].slice(4, -1)}"]`);
+    const people = sortByTime
+      ? [...t.people].sort((a, b) => +partsFor(a.tz, now).hour - +partsFor(b.tz, now).hour)
+      : t.people;
+
+    people.forEach(p => {
+      const row = document.querySelector(`.p[data-name="${CSS.escape(p.n)}"]`);
+      if (!row) return;
+      const q = partsFor(p.tz, now);
+      const st = statusOf(+q.hour);
+      row.querySelector(".swatch").style.background = `var(--${st})`;
+      row.querySelector(".tm").innerHTML =
+        `${q.hour}:${q.minute}<small>:${q.second}</small>`;
+      const d = row.querySelector(".dy");
+      d.textContent = q.weekday;
+      d.className = "dy" + (q.weekday !== todayUTC ? " alt" : "");
+      row.style.display = (hideSleeping && st === "night") ? "none" : "";
+      if (sortByTime) row.parentNode.appendChild(row);
+    });
+  }
+  const awake = everyone.filter(p =>
+    statusOf(+partsFor(p.tz, now).hour) !== "night").length;
+  document.getElementById("awakeline").textContent =
+    `${awake} of ${everyone.length} awake right now`;
+}
+
+document.getElementById("hideBtn").onclick = e => {
+  hideSleeping = !hideSleeping;
+  e.currentTarget.setAttribute("aria-pressed", hideSleeping);
+  tick();
+};
+document.getElementById("sortBtn").onclick = e => {
+  sortByTime = !sortByTime;
+  e.currentTarget.setAttribute("aria-pressed", sortByTime);
+  if (!sortByTime) buildTiers();
+  tick();
+};
+document.getElementById("themeBtn").onclick = () => {
+  const r = document.documentElement;
+  const dark = getComputedStyle(r).getPropertyValue("--paper").trim() === "#16181d";
+  r.dataset.theme = dark ? "light" : "dark";
+};
+
+buildTiers();
+tick();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
